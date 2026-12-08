@@ -177,7 +177,7 @@ placeholders, is in [.env.example](.env.example).
 | `RAG_EMBEDDING_DIM` | `768` | Must match the embedding model. Checked at startup and on every embedding call. |
 | `RAG_CHUNK_SIZE` / `RAG_CHUNK_OVERLAP` | `1000` / `150` | Characters per chunk / overlap between chunks |
 | `RAG_TOP_K` | `5` | Passages retrieved per question |
-| `RAG_MIN_SIMILARITY` | `0.5` | Relevance threshold (see the [calibration](docs/architecture.md#similarity-threshold-calibration)) |
+| `RAG_MIN_SIMILARITY` | `0.5` (`0.2` with the `fake` provider) | Relevance threshold (see the [calibration](docs/architecture.md#similarity-threshold-calibration)) |
 | `RAG_HISTORY_TURNS` | `3` | Previous question/answer pairs sent with a follow-up |
 | `RAG_MAX_UPLOAD_MB` / `RAG_MAX_PAGES` | `20` / `500` | Ingestion limits |
 | `RAG_API_KEY` | empty | When set (16+ characters), `/api/v1` requires the `X-API-Key` header |
