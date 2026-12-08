@@ -1,0 +1,60 @@
+# Local stack: PostgreSQL, Ollama, the API and the Streamlit UI.
+# Secrets come from the shell or `.env` (see .env.example); none are hard-coded.
+#
+# First run: docker compose up -d && docker compose exec ollama ollama pull llama3.2:3b \
+#            && docker compose exec ollama ollama pull nomic-embed-text
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: rag_assistant
+      POSTGRES_USER: rag_assistant
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag_assistant -d rag_assistant"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    # Uncomment to use an NVIDIA GPU:
+    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RAG_DATABASE_URL: postgresql+asyncpg://rag_assistant:${POSTGRES_PASSWORD}@db:5432/rag_assistant
+      RAG_LLM_PROVIDER: ${RAG_LLM_PROVIDER:-ollama}
+      RAG_OLLAMA_BASE_URL: http://ollama:11434
+      RAG_LLM_MODEL: ${RAG_LLM_MODEL:-llama3.2:3b}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-nomic-embed-text}
+      RAG_API_KEY: ${RAG_API_KEY:-}
+    volumes:
+      - ragdata:/data
+    ports:
+      - "8000:8000"
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    depends_on:
+      - api
+    environment:
+      RAG_API_URL: http://api:8000
+      RAG_API_KEY: ${RAG_API_KEY:-}
+    ports:
+      - "8501:8501"
+
+volumes:
+  pgdata:
+  ollama:
+  ragdata:
