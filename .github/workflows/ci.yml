@@ -70,7 +70,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Generate ephemeral secrets
-        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
       - name: Build and start API, UI and database
         run: docker compose up -d --build --wait --wait-timeout 180 db api ui
       - name: Smoke test

@@ -9,6 +9,8 @@ from typing import Literal, Self
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+FAKE_MIN_SIMILARITY = 0.2
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="RAG_", env_file=".env", extra="ignore")
@@ -32,6 +34,8 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=1000, ge=200, le=4000)
     chunk_overlap: int = Field(default=150, ge=0, le=1000)
     top_k: int = Field(default=5, ge=1, le=20)
+    # Calibrated for nomic-embed-text (docs/architecture.md). The lexical "fake" embedder
+    # scores lower, so it gets FAKE_MIN_SIMILARITY unless a value is set explicitly.
     min_similarity: float = Field(default=0.5, ge=0, le=1)
     history_turns: int = Field(default=3, ge=0, le=20)
 
@@ -75,6 +79,12 @@ class Settings(BaseSettings):
     def _overlap_smaller_than_chunk(self) -> Self:
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError("chunk_overlap must be smaller than chunk_size")
+        return self
+
+    @model_validator(mode="after")
+    def _fake_provider_threshold(self) -> Self:
+        if self.llm_provider == "fake" and "min_similarity" not in self.model_fields_set:
+            self.min_similarity = FAKE_MIN_SIMILARITY
         return self
 
     @property

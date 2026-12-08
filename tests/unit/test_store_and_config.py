@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from rag_assistant.core.config import Settings
+from rag_assistant.core.config import FAKE_MIN_SIMILARITY, Settings
 from rag_assistant.core.errors import VectorStoreError
 from rag_assistant.llm.factory import build_providers
 from rag_assistant.llm.fake import HashingEmbedder
@@ -84,6 +84,17 @@ class TestSettings:
     def test_rejects_invalid_values(self, override):
         with pytest.raises(ValidationError):
             Settings(**{**BASE, **override})
+
+    def test_fake_provider_lowers_default_threshold_unless_set(self):
+        assert Settings(**BASE).min_similarity == 0.5
+        assert Settings(**BASE, llm_provider="fake").min_similarity == FAKE_MIN_SIMILARITY
+        explicit = Settings(**BASE, llm_provider="fake", min_similarity=0.7)
+        assert explicit.min_similarity == 0.7
+
+    def test_threshold_from_environment_wins_for_fake_provider(self, monkeypatch):
+        monkeypatch.setenv("RAG_LLM_PROVIDER", "fake")
+        monkeypatch.setenv("RAG_MIN_SIMILARITY", "0.65")
+        assert Settings(**BASE).min_similarity == 0.65
 
     def test_blank_api_key_disables_auth(self):
         assert Settings(**BASE, api_key="   ").api_key is None
